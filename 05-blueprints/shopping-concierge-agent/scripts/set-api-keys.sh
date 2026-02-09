@@ -20,6 +20,18 @@ if [ ! -z "$SERP_KEY" ]; then
   echo "✅ SERP API key set"
 fi
 
+# Datadog API Key (LLM Observability)
+read -p "Enter Datadog API Key (or press Enter to skip): " DD_KEY
+if [ ! -z "$DD_KEY" ]; then
+  aws ssm put-parameter \
+    --name "/concierge-agent/datadog/api-key" \
+    --value "$DD_KEY" \
+    --type "SecureString" \
+    --overwrite \
+    --region $REGION
+  echo "  Datadog API key set"
+fi
+
 echo ""
 echo "🎉 API keys configuration complete!"
 echo ""

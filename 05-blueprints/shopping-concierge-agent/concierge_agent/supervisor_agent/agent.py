@@ -10,6 +10,53 @@ from bedrock_agentcore.memory.integrations.strands.config import AgentCoreMemory
 import json
 import traceback
 
+# === Datadog LLM Observability via OTEL ===
+def _init_datadog_otel():
+    """Set OTEL env vars for Datadog direct OTLP intake."""
+    import boto3
+    region = os.getenv("AWS_REGION", "ap-northeast-1")
+    dd_api_key = os.getenv("DD_API_KEY")
+    if not dd_api_key:
+        try:
+            ssm = boto3.client("ssm", region_name=region)
+            resp = ssm.get_parameter(
+                Name="/concierge-agent/datadog/api-key", WithDecryption=True
+            )
+            dd_api_key = resp["Parameter"]["Value"]
+        except Exception as e:
+            logging.basicConfig(level=logging.INFO)
+            logging.getLogger(__name__).warning(f"DD API key not found: {e}")
+            return
+    dd_site = os.getenv("DD_SITE", "datadoghq.com")
+    os.environ.setdefault("OTEL_EXPORTER_OTLP_ENDPOINT", f"https://otlp.{dd_site}")
+    os.environ.setdefault(
+        "OTEL_EXPORTER_OTLP_HEADERS",
+        f"dd-api-key={dd_api_key},dd-otlp-source=llmobs",
+    )
+    os.environ.setdefault("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+    os.environ.setdefault("OTEL_TRACES_EXPORTER", "otlp")
+    service = os.getenv("DD_SERVICE", "shopping-concierge-supervisor")
+    env = os.getenv("DD_ENV", "production")
+    version = os.getenv("DD_VERSION", "1.0.0")
+    os.environ.setdefault(
+        "OTEL_RESOURCE_ATTRIBUTES",
+        f"service.name={service},deployment.environment={env},service.version={version}",
+    )
+
+_init_datadog_otel()
+
+try:
+    from strands.telemetry import StrandsTelemetry
+    StrandsTelemetry().setup_otlp_exporter()
+    logging.basicConfig(level=logging.INFO)
+    logging.getLogger(__name__).info("[OTEL] Strands telemetry configured for Datadog")
+except ImportError:
+    pass
+except Exception as e:
+    logging.basicConfig(level=logging.INFO)
+    logging.getLogger(__name__).warning(f"[OTEL] Telemetry setup failed: {e}")
+# === End Datadog OTEL ===
+
 # Import local modules
 from prompt_manager import get_prompt
 from dynamodb_manager import DynamoDBManager

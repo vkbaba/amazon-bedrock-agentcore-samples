@@ -185,6 +185,14 @@ export class AgentStack extends cdk.Stack {
       resources: [`arn:aws:cognito-idp:${this.region}:${this.account}:userpool/${userPoolId}`]
     }));
 
+    agentRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'DatadogSSMAccess',
+      actions: ['ssm:GetParameter'],
+      resources: [
+        `arn:aws:ssm:${this.region}:${this.account}:parameter/concierge-agent/datadog/*`
+      ],
+    }));
+
     // 3. Create main agent runtime using L2 construct
     const baseEnvVars = {
       MEMORY_ID: memory.memoryId,
@@ -196,6 +204,15 @@ export class AgentStack extends cdk.Stack {
       GATEWAY_CLIENT_ID: machineClientId,
       GATEWAY_USER_POOL_ID: userPoolId,
       GATEWAY_SCOPE: 'concierge-gateway/invoke',
+      // Datadog LLM Observability
+      DD_SITE: 'datadoghq.com',
+      DD_SERVICE: 'shopping-concierge-supervisor',
+      DD_ENV: 'production',
+      DD_VERSION: '1.0.0',
+      OTEL_EXPORTER_OTLP_ENDPOINT: 'https://otlp.datadoghq.com',
+      OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
+      OTEL_TRACES_EXPORTER: 'otlp',
+      DISABLE_ADOT_OBSERVABILITY: 'true',
     };
 
     // Create runtime first (without GATEWAY_URL since gateway doesn't exist yet)

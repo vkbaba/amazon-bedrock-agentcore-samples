@@ -15,6 +15,8 @@ ENV DOCKER_CONTAINER=1
 ENV PYTHONPATH=/app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+ENV OTEL_TRACES_EXPORTER=otlp
+ENV OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 
 # Copy application code
 COPY . .
@@ -33,4 +35,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
   CMD pgrep -f "python agent.py" || exit 1
 
 # Run the agent
-CMD ["opentelemetry-instrument", "python", "agent.py"]
+CMD ["python", "agent.py"]
