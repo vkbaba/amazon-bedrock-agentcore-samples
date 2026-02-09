@@ -55,10 +55,14 @@ export class FrontendStack extends cdk.Stack {
       platform: amplify.Platform.WEB,
     });
 
-    // Create main branch
+    // Create main branch with Basic Auth
     this.amplifyApp.addBranch('main', {
       stage: 'PRODUCTION',
       branchName: 'main',
+      basicAuth: amplify.BasicAuth.fromCredentials(
+        'datadog',
+        cdk.SecretValue.unsafePlainText('***REMOVED***')
+      ),
     });
 
     // Predictable domain format

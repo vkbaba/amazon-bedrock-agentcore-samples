@@ -10,8 +10,7 @@ RUN uv pip install -r requirements.txt
 RUN uv pip install aws-opentelemetry-distro>=0.10.1
 
 # Set environment variables
-ENV AWS_REGION=us-east-1
-ENV AWS_DEFAULT_REGION=us-east-1
+# AWS_REGION is configured via AgentCore environment variables
 ENV DOCKER_CONTAINER=1
 ENV PYTHONPATH=/app
 ENV PYTHONDONTWRITEBYTECODE=1

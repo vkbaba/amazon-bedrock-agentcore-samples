@@ -34,7 +34,7 @@ MEMORY_ID = os.getenv("MEMORY_ID")
 
 # Initialize bedrock model - Claude 4.5 Sonnet for routing/coordination
 bedrock_model = BedrockModel(
-    model_id="us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+    model_id="jp.anthropic.claude-haiku-4-5-20251001-v1:0",
     region_name=REGION,
     temperature=0.1,
 )
