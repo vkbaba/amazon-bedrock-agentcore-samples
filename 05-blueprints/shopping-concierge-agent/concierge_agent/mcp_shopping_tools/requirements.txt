@@ -7,3 +7,10 @@ pydantic>=2.6.0
 anyio>=4.6.0
 strands-agents
 google-search-results
+
+# OpenTelemetry (Datadog agentless via OTLP)
+opentelemetry-api>=1.20.0
+opentelemetry-sdk>=1.20.0
+opentelemetry-exporter-otlp-proto-http>=1.20.0
+opentelemetry-instrumentation-botocore>=0.41b0
+opentelemetry-instrumentation-requests>=0.41b0

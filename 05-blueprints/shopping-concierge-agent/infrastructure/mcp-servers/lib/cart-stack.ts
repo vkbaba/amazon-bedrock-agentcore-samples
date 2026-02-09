@@ -17,7 +17,8 @@ export class CartStack extends BaseMcpStack {
       ssmParameters: [],
       environmentVariables: {
         USER_PROFILE_TABLE_NAME: cdk.Fn.importValue(`ConciergeAgent-${DEPLOYMENT_ID}-Data-UserProfileTableName`),
-        WISHLIST_TABLE_NAME: cdk.Fn.importValue(`ConciergeAgent-${DEPLOYMENT_ID}-Data-WishlistTableName`)
+        WISHLIST_TABLE_NAME: cdk.Fn.importValue(`ConciergeAgent-${DEPLOYMENT_ID}-Data-WishlistTableName`),
+        DD_SERVICE: 'shopping-concierge-cart-mcp',
       },
       additionalPolicies: [
         new iam.PolicyStatement({

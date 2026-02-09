@@ -8,6 +8,9 @@ export class ShoppingStack extends BaseMcpStack {
       ...props,
       mcpName: 'shopping',
       agentCodePath: 'concierge_agent/mcp_shopping_tools',
+      environmentVariables: {
+        DD_SERVICE: 'shopping-concierge-shopping-mcp',
+      },
       ssmParameters: [
         '/concierge-agent/shopping/serp-api-key'
       ]

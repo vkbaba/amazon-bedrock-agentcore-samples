@@ -100,9 +100,25 @@ export abstract class BaseMcpStack extends cdk.Stack {
       }));
     }
 
+    // Add Datadog SSM parameter access for OTEL
+    this.role.addToPolicy(new iam.PolicyStatement({
+      sid: 'DatadogSSMAccess',
+      effect: iam.Effect.ALLOW,
+      actions: ['ssm:GetParameter'],
+      resources: [
+        `arn:aws:ssm:${this.region}:${this.account}:parameter/concierge-agent/datadog/*`
+      ]
+    }));
+
     // Build environment variables
     const envVars = {
       AWS_REGION: this.region,
+      // Datadog OTEL (agentless)
+      DD_SITE: 'datadoghq.com',
+      DD_ENV: 'production',
+      DD_VERSION: '1.0.0',
+      OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
+      OTEL_TRACES_EXPORTER: 'otlp',
       ...props.environmentVariables
     };
 
