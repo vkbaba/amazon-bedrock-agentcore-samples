@@ -42,6 +42,7 @@ def _init_datadog_otel():
         "OTEL_RESOURCE_ATTRIBUTES",
         f"service.name={service},deployment.environment={env},service.version={version}",
     )
+    os.environ.setdefault("OTEL_SEMCONV_STABILITY_OPT_IN", "gen_ai_latest_experimental")
 
 _init_datadog_otel()
 

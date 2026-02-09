@@ -212,6 +212,7 @@ export class AgentStack extends cdk.Stack {
       OTEL_EXPORTER_OTLP_ENDPOINT: 'https://otlp.datadoghq.com',
       OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
       OTEL_TRACES_EXPORTER: 'otlp',
+      OTEL_SEMCONV_STABILITY_OPT_IN: 'gen_ai_latest_experimental',
       DISABLE_ADOT_OBSERVABILITY: 'true',
       AWS_REGION: this.region,
     };
