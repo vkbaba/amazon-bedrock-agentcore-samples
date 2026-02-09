@@ -213,6 +213,7 @@ export class AgentStack extends cdk.Stack {
       OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
       OTEL_TRACES_EXPORTER: 'otlp',
       DISABLE_ADOT_OBSERVABILITY: 'true',
+      AWS_REGION: this.region,
     };
 
     // Create runtime first (without GATEWAY_URL since gateway doesn't exist yet)
