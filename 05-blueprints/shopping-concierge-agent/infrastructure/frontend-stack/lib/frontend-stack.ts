@@ -60,8 +60,8 @@ export class FrontendStack extends cdk.Stack {
       stage: 'PRODUCTION',
       branchName: 'main',
       basicAuth: amplify.BasicAuth.fromCredentials(
-        'datadog',
-        cdk.SecretValue.unsafePlainText('***REMOVED***')
+        process.env.AMPLIFY_BASIC_AUTH_USER || 'datadog',
+        cdk.SecretValue.unsafePlainText(process.env.AMPLIFY_BASIC_AUTH_PASS || 'datadog')
       ),
     });
 
