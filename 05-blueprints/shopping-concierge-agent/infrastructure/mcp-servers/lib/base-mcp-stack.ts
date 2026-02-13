@@ -119,6 +119,7 @@ export abstract class BaseMcpStack extends cdk.Stack {
       DD_VERSION: '1.0.0',
       OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
       OTEL_TRACES_EXPORTER: 'otlp',
+      OTEL_RESOURCE_ATTRIBUTES: 'deployment.environment.name=production',
       ...props.environmentVariables
     };
 

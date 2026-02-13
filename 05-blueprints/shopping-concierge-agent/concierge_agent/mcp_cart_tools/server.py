@@ -43,7 +43,7 @@ def _init_datadog_otel():
     version = os.getenv("DD_VERSION", "1.0.0")
     os.environ.setdefault(
         "OTEL_RESOURCE_ATTRIBUTES",
-        f"service.name={service},deployment.environment={env},service.version={version}",
+        f"service.name={service},deployment.environment={env},deployment.environment.name={env},service.version={version}",
     )
     _logger.info(f"[OTEL] Endpoint={endpoint}, Service={service}, Env={env}")
 
@@ -52,23 +52,20 @@ _init_datadog_otel()
 try:
     from opentelemetry import trace
     from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor, ConsoleSpanExporter
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.sdk.resources import Resource
-
-    # Enable OTEL SDK debug logging
-    logging.getLogger("opentelemetry").setLevel(logging.DEBUG)
 
     resource = Resource.create({
         "service.name": os.getenv("DD_SERVICE", "shopping-concierge-cart-mcp"),
         "deployment.environment": os.getenv("DD_ENV", "production"),
+        "deployment.environment.name": os.getenv("DD_ENV", "production"),
         "service.version": os.getenv("DD_VERSION", "1.0.0"),
     })
     provider = TracerProvider(resource=resource)
     otlp_exporter = OTLPSpanExporter()
     logging.getLogger(__name__).info(f"[OTEL] OTLPSpanExporter endpoint={otlp_exporter._endpoint}")
-    provider.add_span_processor(SimpleSpanProcessor(otlp_exporter))
-    provider.add_span_processor(SimpleSpanProcessor(ConsoleSpanExporter()))
+    provider.add_span_processor(BatchSpanProcessor(otlp_exporter))
     trace.set_tracer_provider(provider)
 
     from opentelemetry.instrumentation.botocore import BotocoreInstrumentor
@@ -647,4 +644,47 @@ def check_user_has_payment_card(user_id: str) -> Dict[str, Any]:
 
 if __name__ == "__main__":
     logger.info("Starting Cart Tools MCP Server...")
+
+    # Extract W3C traceparent from incoming headers to continue Supervisor's trace
+    import uvicorn
+    from opentelemetry.propagate import extract
+    from opentelemetry import trace
+
+    class _TraceContextASGI:
+        """Extract W3C traceparent and create a SERVER span."""
+        _SKIP_PATHS = {"/health", "/healthz", "/ready"}
+
+        def __init__(self, app):
+            self.app = app
+            self.tracer = trace.get_tracer(__name__)
+
+        async def __call__(self, scope, receive, send):
+            if scope["type"] == "http":
+                path = scope.get("path", "/")
+                if path in self._SKIP_PATHS:
+                    await self.app(scope, receive, send)
+                    return
+                carrier = {}
+                for name, value in scope.get("headers", []):
+                    carrier[name.decode("latin1")] = value.decode("latin1")
+                # Only create SERVER span when traceparent is present (real tool calls from Supervisor)
+                if "traceparent" in carrier:
+                    ctx = extract(carrier)
+                    with self.tracer.start_as_current_span(
+                        f"POST {path}",
+                        context=ctx,
+                        kind=trace.SpanKind.SERVER,
+                        attributes={"http.method": "POST", "http.target": path},
+                    ):
+                        await self.app(scope, receive, send)
+                else:
+                    await self.app(scope, receive, send)
+            else:
+                await self.app(scope, receive, send)
+
+    _OrigConfigInit = uvicorn.Config.__init__
+    def _patched_init(self, app, *args, **kwargs):
+        _OrigConfigInit(self, _TraceContextASGI(app), *args, **kwargs)
+    uvicorn.Config.__init__ = _patched_init
+
     mcp.run(transport="streamable-http")
