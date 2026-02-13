@@ -71,6 +71,17 @@ try:
     from opentelemetry.instrumentation.botocore import BotocoreInstrumentor
     BotocoreInstrumentor().instrument()
 
+    # Gateway proxy TracerProvider (for Service Map: gateway → mcp arrow)
+    SERVICE_NAME = os.getenv("DD_SERVICE", "shopping-concierge-cart-mcp")
+    _gw_resource = Resource.create({
+        "service.name": "agentcore-gateway",
+        "deployment.environment": os.getenv("DD_ENV", "production"),
+        "service.version": os.getenv("DD_VERSION", "1.0.0"),
+    })
+    _gw_provider = TracerProvider(resource=_gw_resource)
+    _gw_provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+    _gw_tracer = _gw_provider.get_tracer("agentcore-gateway")
+
     logging.getLogger(__name__).info("[OTEL] Cart MCP telemetry configured for Datadog")
 except ImportError as e:
     logging.getLogger(__name__).warning(f"[OTEL] OpenTelemetry packages not installed: {e}")
@@ -667,16 +678,26 @@ if __name__ == "__main__":
                 carrier = {}
                 for name, value in scope.get("headers", []):
                     carrier[name.decode("latin1")] = value.decode("latin1")
-                # Only create SERVER span when traceparent is present (real tool calls from Supervisor)
+                # Only create spans when traceparent is present (real tool calls from Supervisor)
                 if "traceparent" in carrier:
                     ctx = extract(carrier)
-                    with self.tracer.start_as_current_span(
+                    # Gateway SERVER span (synthetic — bridges supervisor → MCP)
+                    with _gw_tracer.start_as_current_span(
                         f"POST {path}",
                         context=ctx,
                         kind=trace.SpanKind.SERVER,
-                        attributes={"http.method": "POST", "http.target": path},
+                        attributes={
+                            "http.method": "POST",
+                            "peer.service": SERVICE_NAME,
+                        },
                     ):
-                        await self.app(scope, receive, send)
+                        # MCP SERVER span (actual)
+                        with self.tracer.start_as_current_span(
+                            f"POST {path}",
+                            kind=trace.SpanKind.SERVER,
+                            attributes={"http.method": "POST", "http.target": path},
+                        ):
+                            await self.app(scope, receive, send)
                 else:
                     await self.app(scope, receive, send)
             else:

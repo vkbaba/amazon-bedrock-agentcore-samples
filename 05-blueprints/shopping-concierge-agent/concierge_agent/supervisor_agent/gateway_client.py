@@ -11,7 +11,6 @@ from datetime import datetime, timedelta
 from typing import Optional
 from strands.tools.mcp import MCPClient
 from mcp.client.streamable_http import streamablehttp_client
-from opentelemetry.propagate import inject
 
 logger = logging.getLogger(__name__)
 
@@ -143,8 +142,6 @@ def get_gateway_client(tool_filter_pattern: str, prefix: str = "gateway") -> MCP
 
     def create_client():
         headers = {"Authorization": f"Bearer {get_gateway_access_token()}"}
-        inject(headers)  # Inject fresh traceparent/tracestate at connection time
-        logger.info(f"[OTEL] Injected trace headers: {[k for k in headers if k != 'Authorization']}")
         return streamablehttp_client(url=gateway_url, headers=headers)
 
     client = MCPClient(

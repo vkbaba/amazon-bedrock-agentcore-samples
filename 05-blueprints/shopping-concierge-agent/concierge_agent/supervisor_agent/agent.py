@@ -49,8 +49,40 @@ _init_datadog_otel()
 try:
     from strands.telemetry import StrandsTelemetry
     StrandsTelemetry().setup_otlp_exporter()
+
+    from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
+
+    def _httpx_request_hook(span, request):
+        """Hook for sync httpx requests."""
+        span.set_attribute("peer.service", "agentcore-gateway")
+        span.set_attribute("server.address", "agentcore-gateway")
+        span.set_attribute("net.peer.name", "agentcore-gateway")
+        span.set_attribute("http.host", "agentcore-gateway")
+        canonical_url = str(request.url).replace(str(request.url.host), "agentcore-gateway")
+        span.set_attribute("http.url", canonical_url)
+        span.set_attribute("url.full", canonical_url)
+
+    async def _async_httpx_request_hook(span, request_info):
+        """Hook for async httpx requests (MCP SDK uses AsyncClient).
+        request_info is a RequestInfo namedtuple: (method, url, headers, stream, extensions)
+        where url is an httpx.URL object.
+        """
+        url = request_info.url
+        span.set_attribute("peer.service", "agentcore-gateway")
+        span.set_attribute("server.address", "agentcore-gateway")
+        span.set_attribute("net.peer.name", "agentcore-gateway")
+        span.set_attribute("http.host", "agentcore-gateway")
+        canonical_url = str(url).replace(str(url.host), "agentcore-gateway")
+        span.set_attribute("http.url", canonical_url)
+        span.set_attribute("url.full", canonical_url)
+
+    HTTPXClientInstrumentor().instrument(
+        request_hook=_httpx_request_hook,
+        async_request_hook=_async_httpx_request_hook,
+    )
+
     logging.basicConfig(level=logging.INFO)
-    logging.getLogger(__name__).info("[OTEL] Strands telemetry configured for Datadog")
+    logging.getLogger(__name__).info("[OTEL] Strands telemetry + httpx instrumentation configured")
 except ImportError:
     pass
 except Exception as e:

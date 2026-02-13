@@ -3,7 +3,7 @@
 set -e
 
 # Set default region if not set
-export AWS_REGION=${AWS_REGION:-us-east-1}
+export AWS_REGION=${AWS_REGION:-ap-northeast-1}
 DEPLOYMENT_ID=$(node -p "require('./deployment-config.json').deploymentId")
 
 echo "🔄 Synchronizing gateway targets for deployment: $DEPLOYMENT_ID"
